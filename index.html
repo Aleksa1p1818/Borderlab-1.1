@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BORDERLAB</title>
+<style>
+:root{--ink:#172536;--muted:#718096;--line:#e5ebf1;--bg:#f4f7fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{max-width:1180px;margin:auto;padding:25px 22px 15px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:850;letter-spacing:2.6px;font-size:20px}.brand span{color:#4d8bb8}.tag{font-size:11px;letter-spacing:1.5px;color:var(--muted);font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:0 18px 28px;display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:16px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 5px 22px #21364a0a}
+.map-panel{padding:12px;min-width:0}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:2px 2px 11px}
+button,select{font:inherit;border:1px solid #dce4ec;background:#fff;color:#34465a;border-radius:9px;padding:9px 12px;font-size:12px;font-weight:700;cursor:pointer}
+button:hover{border-color:#91b4d0;background:#f6faff}button.primary{background:#315f84;color:#fff;border-color:#315f84}button.primary:hover{background:#274f70}button.tool-active{background:#fff0e9;border-color:#e4a083;color:#a4472d}
+button:disabled{opacity:.45;cursor:not-allowed}.spacer{flex:1}
+.canvas-wrap{position:relative;border-radius:11px;overflow:hidden;background:#b9e0f2;border:1px solid #d5e5ed;touch-action:none}
+canvas{display:block;width:100%;height:auto;aspect-ratio:1.65/1;touch-action:none;user-select:none;-webkit-user-select:none}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+.zoom button{width:35px;height:35px;padding:0;font-size:19px;background:#ffffffed;box-shadow:0 2px 8px #18334a1c}
+.hint{font-size:11px;color:#718096;padding:10px 3px 0;line-height:1.5}
+.side{padding:19px;display:flex;flex-direction:column;gap:17px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:1.3px;margin:0 0 9px;color:#728196}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:7px}.mode button{padding:11px 7px}.mode button.active{background:#eaf3fa;border-color:#7da7c7;color:#245578}
+.target{font-size:21px;font-weight:800;line-height:1.2}.sub{font-size:12px;color:var(--muted);margin-top:5px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions button{padding:11px 7px}
+.score{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcfd}.score-num{font-size:35px;font-weight:850;letter-spacing:-1px}.score-label{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.status{font-size:12px;color:#607185;line-height:1.5;min-height:34px}
+select{width:100%;padding:11px}
+footer{max-width:1180px;margin:0 auto;padding:0 22px 22px;color:#8a97a5;font-size:10px;line-height:1.5}
+@media(max-width:800px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:14px}.side section{min-width:0}.side .wide{grid-column:1/-1}header{padding-top:18px}}
+@media(max-width:470px){.side{grid-template-columns:1fr 1fr}.tag{font-size:9px}.brand{font-size:18px}main{padding:0 10px 20px}.map-panel{padding:8px}}
+</style></head>
+<body>
+<header><div class="brand">BORDER<span>LAB</span></div><div class="tag">DRAW · EXPLORE · IMPROVE</div></header>
+<main>
+<section class="panel map-panel">
+ <div class="toolbar"><button id="undo">↶ Undo</button><button id="eraser">Eraser: OFF</button><button id="clear">Clear</button><div class="spacer"></div><button id="next">Random target →</button></div>
+ <div class="canvas-wrap"><canvas id="map" width="1320" height="800"></canvas>
+  <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset zoom">⌂</button></div>
+ </div>
+ <div class="hint">Draw with one finger or mouse. Use one finger to draw. Two fingers move and pinch-zoom; drawing is locked during multi-touch. Use Eraser to remove accidental strokes. Desktop: mouse wheel to zoom, Space + drag to move.</div>
+</section>
+<aside class="panel side">
+ <section class="wide"><h2>Game mode</h2><div class="mode"><button id="modern" class="active">Modern countries</button><button id="historic">Historic states</button></div></section>
+ <section class="wide"><h2>Your target</h2><div class="target" id="target">Loading map…</div><div class="sub" id="targetSub">World map · no borders</div></section>
+ <section class="wide"><h2>Choose target</h2><select id="country"></select></section>
+ <section class="wide" id="historicYearWrap" style="display:none"><h2>Historical year</h2><select id="historicYear"></select></section>
+ <section class="wide actions"><button class="primary" id="check">Check my border</button><button id="reveal">Show outline</button></section>
+ <section class="score wide"><div class="score-label">Your accuracy</div><div class="score-num" id="score">—<span style="font-size:16px">%</span></div><div class="sub" id="scoreText">Draw a border, then check it.</div></section>
+ <section class="wide"><div class="status" id="status">Loading the borderless world map…</div></section>
+</aside></main>
+<footer>Modern geography: Natural Earth. Historical snapshots: historical-basemaps (GPL-3.0), a research dataset that documents approximate historical borders. Scores are approximate learning feedback.</footer>
+<script>
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
+const W=canvas.width,H=canvas.height,ocean='#b9e0f2',land='#fff',ink='#d34f50';
+const MODERN_URL='https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_admin_0_countries.geojson';
+const HIST_BASE='https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/';
+const HIST_INDEX='https://raw.githubusercontent.com/aourednik/historical-basemaps/master/index.json';
+let modernFeatures=[],features=[],mode='modern',targetIndex=0,strokes=[],current=null,reference=false;
+let scale=1,offsetX=0,offsetY=0,pointers=new Map(),gesture=null,spaceDown=false,landMask=null,maskCtx=null,historicalIndex=[];
+let targets=[],target=null,histYear=1991,eraserOn=false,currentCountryNames=new Set(),historicPool=[];
+function project(lon,lat){return [(lon+180)/360*W,(90-lat)/180*H]}
+function screen(p){return [p[0]*scale+offsetX,p[1]*scale+offsetY]}
+function unview(x,y){return [(x-offsetX)/scale,(y-offsetY)/scale]}
+function ringsOf(g){if(!g)return[];return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]}
+function outerRings(g){return ringsOf(g).map(poly=>poly[0]).filter(r=>r?.length>2)}
+function drawMap(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=ocean;ctx.fillRect(0,0,W,H);
+ // Build a single seamless white land shape. Do not stroke country polygons.
+ ctx.fillStyle=land;
+ for(const f of modernFeatures){ctx.beginPath();for(const poly of ringsOf(f.geometry)){for(const ring of poly){ring.forEach((p,i)=>{let q=screen(project(p[0],p[1]));if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q)});ctx.closePath()}}ctx.fill('evenodd')}
+ drawStrokes();
+ if(reference&&target){ctx.save();ctx.strokeStyle='#229a68';ctx.lineWidth=3.2;ctx.setLineDash([9,5]);ctx.lineJoin='round';for(const ring of target.rings){ctx.beginPath();ring.forEach((p,i)=>{let q=screen(project(p[0],p[1]));if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q)});ctx.closePath();ctx.stroke()}ctx.restore()}
+}
+function drawStrokes(){ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=ink;ctx.lineWidth=3.5;for(const s of strokes){ctx.beginPath();s.forEach((p,i)=>{let q=screen(p);if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q)});ctx.stroke()}if(current){ctx.beginPath();current.forEach((p,i)=>{let q=screen(p);if(i===0)ctx.moveTo(...q);else ctx.lineTo(...q)});ctx.stroke()}ctx.restore()}
+function buildLandMask(){
+ landMask=document.createElement('canvas');landMask.width=W;landMask.height=H;maskCtx=landMask.getContext('2d',{willReadFrequently:true});
+ maskCtx.fillStyle='#000';maskCtx.fillRect(0,0,W,H);
+ // Each feature is filled separately, preserving its own holes without allowing one country's
+ // polygon winding to erase another country's land.
+ for(const f of modernFeatures){maskCtx.beginPath();for(const poly of ringsOf(f.geometry)){for(const ring of poly){ring.forEach((p,i)=>{let q=project(p[0],p[1]);if(i===0)maskCtx.moveTo(...q);else maskCtx.lineTo(...q)});maskCtx.closePath()}}maskCtx.fillStyle='#fff';maskCtx.fill('evenodd')}
+}
+function pointOnLand(x,y){if(!maskCtx)return false;let ix=Math.floor(x),iy=Math.floor(y);if(ix<0||iy<0||ix>=W||iy>=H)return false;return maskCtx.getImageData(ix,iy,1,1).data[0]>0}
+function localPoint(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function clampView(){offsetX=Math.max(W-W*scale,Math.min(0,offsetX));offsetY=Math.max(H-H*scale,Math.min(0,offsetY))}
+function zoomAt(factor,x,y){const old=scale;scale=Math.max(1,Math.min(40,scale*factor));offsetX=x-(x-offsetX)*scale/old;offsetY=y-(y-offsetY)*scale/old;clampView();drawMap()}
+function cancelCurrentStroke(){current=null}
+function beginMultiTouch(){
+ // A stroke that was being drawn when the second finger landed is discarded, never scored.
+ cancelCurrentStroke();reference=false;
+ const ps=[...pointers.values()],a=ps[0],b=ps[1];
+ gesture={type:'multi',cx:(a.x+b.x)/2,cy:(a.y+b.y)/2,dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),scale,offsetX,offsetY};
+ drawMap();
+}
+canvas.addEventListener('pointerdown',e=>{
+ e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=localPoint(e);pointers.set(e.pointerId,{x:p.x,y:p.y});
+ if(pointers.size>=2){beginMultiTouch();return}
+ if(spaceDown||e.button===1){gesture={type:'pan',x:p.x,y:p.y};return}
+ const mp=unview(p.x,p.y);
+ if(eraserOn){eraseAt(mp);gesture={type:'erase',id:e.pointerId};return}
+ if(pointOnLand(mp[0],mp[1])){current=[mp];gesture={type:'draw',id:e.pointerId}}
+ else gesture={type:'water',id:e.pointerId};
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!pointers.has(e.pointerId))return;
+ const p=localPoint(e);pointers.set(e.pointerId,{x:p.x,y:p.y});
+ if(pointers.size>=2){
+  const ps=[...pointers.values()],a=ps[0],b=ps[1],cx=(a.x+b.x)/2,cy=(a.y+b.y)/2,dist=Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
+  if(!gesture||gesture.type!=='multi')beginMultiTouch();
+  const g=gesture,old=g.scale;scale=Math.max(1,Math.min(40,g.scale*dist/g.dist));
+  offsetX=cx-(g.cx-g.offsetX)*scale/old;offsetY=cy-(g.cy-g.offsetY)*scale/old;clampView();drawMap();return;
+ }
+ if(!gesture)return;
+ if(gesture.type==='pan'){offsetX+=p.x-gesture.x;offsetY+=p.y-gesture.y;gesture.x=p.x;gesture.y=p.y;clampView();drawMap();return}
+ if(gesture.type==='erase'){eraseAt(unview(p.x,p.y));return}
+ // After a pinch has begun, do not resume drawing when only one finger remains.
+ if(gesture.type==='multi'||gesture.type==='water')return;
+ if(gesture.type==='draw'&&current){const mp=unview(p.x,p.y);if(pointOnLand(mp[0],mp[1])){const last=current[current.length-1];if(Math.hypot(mp[0]-last[0],mp[1]-last[1])>1.1)current.push(mp);drawMap()}}
+});
+function finishPointer(e){
+ const wasMulti=gesture?.type==='multi';pointers.delete(e.pointerId);
+ if(pointers.size===0){
+  if(!wasMulti&&gesture?.type==='draw'&&current&&current.length>1){strokes.push(current);$('score').innerHTML='—<span style="font-size:16px">%</span>';$('scoreText').textContent='Draw a border, then check it.'}
+  current=null;gesture=null;drawMap();
+ }else if(pointers.size===1&&wasMulti){
+  // Keep the gesture locked until all fingers are lifted; the remaining finger can only pan.
+  const p=[...pointers.values()][0];gesture={type:'pan',x:p.x,y:p.y};
+ }
+}
+canvas.addEventListener('pointerup',finishPointer);canvas.addEventListener('pointercancel',finishPointer);
+canvas.addEventListener('wheel',e=>{e.preventDefault();const p=localPoint(e);zoomAt(e.deltaY<0?1.2:1/1.2,p.x,p.y)},{passive:false});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+window.addEventListener('keydown',e=>{if(e.code==='Space'){spaceDown=true;e.preventDefault()}});window.addEventListener('keyup',e=>{if(e.code==='Space')spaceDown=false});
+$('zin').onclick=()=>zoomAt(1.5,W/2,H/2);$('zout').onclick=()=>zoomAt(1/1.5,W/2,H/2);$('zreset').onclick=()=>{scale=1;offsetX=offsetY=0;drawMap()};
+function shuffle(items){
+ const a=items.slice();
+ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+function normName(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
+const historicNamePattern=/empire|imperial|soviet|ussr|yugoslav|czechoslovak|ottoman|austria hungary|austro hungarian|prussia|byzant|roman|caliphate|mongol|inca|aztec|mughal|persian|achaemenid|safavid|qajar|british|japanese|japan empire|spanish empire|portuguese empire|french empire|german empire|polish lithuanian|commonwealth|united arab republic|east germany|west germany|north vietnam|south vietnam|manchukuo|rhodesia|tanganyika|sumer|babylon|assyria|carthage|macedon|seleucid|ptolemaic|han empire|qing|ming|xiongnu|khmer|chola|maratha|sikh empire|ethiopian empire|kingdom of serbia|principality of serbia|kingdom of bulgaria|kingdom of greece|kingdom of italy|kingdom of romania|kingdom of hungary|kingdom of iraq|kingdom of libya|kingdom of egypt|kingdom of afghanistan|kingdom of yemen|kingdom of laos|kingdom of cambodia|kingdom of nepal|kingdom of tibet|kingdom of korea|kingdom of hawaii|kingdom of sardinia|papal states|united provinces|dutch east indies|french indochina|belgian congo|east african federation|federation of mali|malaya|malacca|sikkim|transvaal|orange free state|bohemia|moravia|galicia|lithuania|livonia|crimean khanate|golden horde|khanate|emirate|sultanate|duchy|principality|protectorate|colony|mandate|dominion|federation|united states of|confederate states|texas republic|gran colombia|new granada|viceroyalty|captaincy general/;
+function isHistoricFeature(f){
+ const name=f.properties?.NAME||f.properties?.name||f.properties?.ADMIN||'';
+ const n=normName(name);
+ if(!n||n==='unknown'||n==='unclaimed'||n==='antarctica')return false;
+ // Current countries by their exact present-day name are excluded. Explicit historical polity names remain.
+ if(currentCountryNames.has(n)&&!historicNamePattern.test(n))return false;
+ return historicNamePattern.test(n);
+}
+function shuffleTargets(list){
+ return shuffle(list.map(f=>({name:f.properties?.NAME||f.properties?.name||f.properties?.ADMIN||'Unnamed territory',rings:outerRings(f.geometry)})).filter(t=>t.rings.length));
+}
+function setTargetList(list,randomize=true){
+ targets=shuffleTargets(list);
+ if(randomize)targets=shuffle(targets);
+ targetIndex=0;selectTarget()
+}
+function selectTarget(){
+ $('country').innerHTML='';targets.forEach((t,i)=>{const o=document.createElement('option');o.value=i;o.textContent=t.name;$('country').append(o)});
+ if(targets.length){targetIndex=Math.max(0,Math.min(targetIndex,targets.length-1));$('country').value=targetIndex;target=targets[targetIndex];$('target').textContent=target.name}
+ else{target=null;$('target').textContent='No territories in this snapshot'}
+ $('targetSub').textContent=mode==='modern'?'Modern country · present-day outline':`Historical snapshot · ${histYear}`;
+ strokes=[];current=null;reference=false;$('score').innerHTML='—<span style="font-size:16px">%</span>';$('scoreText').textContent='Draw a border, then check it.';$('status').textContent='Draw the outline on land. Pinch with two fingers to zoom and move.';drawMap()
+}
+$('country').onchange=()=>{targetIndex=+$('country').value;selectTarget()};
+$('next').onclick=()=>{if(targets.length){let next=targetIndex;if(targets.length>1)while(next===targetIndex)next=Math.floor(Math.random()*targets.length);targetIndex=next;selectTarget()}};
+$('eraser').onclick=()=>{eraserOn=!eraserOn;$('eraser').textContent=eraserOn?'Eraser: ON':'Eraser: OFF';$('eraser').classList.toggle('tool-active',eraserOn);$('status').textContent=eraserOn?'Eraser active: touch a stroke to remove it.':'Drawing mode active.'};
+function eraseAt(p){
+ const radius=18/scale;
+ let best=-1,bestD=Infinity;
+ strokes.forEach((stroke,i)=>{for(let j=0;j<stroke.length;j++){const d=Math.hypot(stroke[j][0]-p[0],stroke[j][1]-p[1]);if(d<bestD){bestD=d;best=i}}});
+ if(best>=0&&bestD<=radius){strokes.splice(best,1);reference=false;$('score').innerHTML='—<span style="font-size:16px">%</span>';$('scoreText').textContent='Draw a border, then check it.';drawMap()}
+}
+$('undo').onclick=()=>{strokes.pop();reference=false;drawMap()};
+$('clear').onclick=()=>{strokes=[];current=null;reference=false;$('score').innerHTML='—<span style="font-size:16px">%</span>';$('scoreText').textContent='Draw a border, then check it.';drawMap()};
+function scoreBorder(){
+ if(!target||!strokes.length){$('status').textContent='Draw at least one line on the land first.';return}
+ const user=strokes.flat(),ref=[];
+ for(const ring of target.rings){for(let i=0;i<ring.length;i++){const a=project(ring[i][0],ring[i][1]),b=project(ring[(i+1)%ring.length][0],ring[(i+1)%ring.length][1]),n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/2));for(let k=0;k<n;k++){const t=k/n;ref.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}}
+ if(!ref.length)return;
+ const tolerance=22;let covered=0,distSum=0;
+ for(const p of user){let d=Infinity;for(const q of ref)d=Math.min(d,Math.hypot(p[0]-q[0],p[1]-q[1]));distSum+=d}
+ for(const q of ref){let d=Infinity;for(const p of user)d=Math.min(d,Math.hypot(p[0]-q[0],p[1]-q[1]));if(d<tolerance)covered++}
+ const coverage=covered/ref.length,precision=user.filter(p=>{let d=Infinity;for(const q of ref)d=Math.min(d,Math.hypot(p[0]-q[0],p[1]-q[1]));return d<tolerance*2.2}).length/user.length,avg=distSum/user.length;
+ // Softer, forgiving score: coverage and average distance matter more than perfect tracing.
+ const proximity=Math.exp(-avg/115);
+ const result=Math.round(Math.max(0,Math.min(100,100*(.62*coverage+.38*precision)*proximity)));
+ $('score').innerHTML=result+'<span style="font-size:16px">%</span>';$('scoreText').textContent=result>=85?'Excellent work!':result>=65?'Good attempt — refine a few sections.':result>=40?'Getting there — compare the outline.':'Keep practising; zoom in and try again.';
+ $('status').textContent='Compared against the selected territory geometry. The score allows reasonable drawing imprecision.';reference=true;drawMap()
+}
+$('check').onclick=scoreBorder;
+$('reveal').onclick=()=>{if(!target)return;reference=true;drawMap();$('status').textContent='Green dashed line: reference outline.'};
+$('historicYear').onchange=()=>{histYear=+$('historicYear').value;loadHistoricalYear()};
+async function loadHistoricalYear(){
+ $('status').textContent=`Loading historical borders for ${histYear}…`;$('target').textContent='Loading historical map…';
+ try{
+  const y=historicalIndex.find(v=>v.year===histYear);if(!y)throw Error('Year not found');
+  const r=await fetch(HIST_BASE+y.filename);if(!r.ok)throw Error('Historical map unavailable');
+  const data=await r.json();historicPool=(data.features||[]).filter(isHistoricFeature);setTargetList(historicPool,true);
+  $('targetSub').textContent=`Historical snapshot · ${histYear} · source geometry`;
+  $('status').textContent=`Loaded ${targets.length} recognizable historical polities for ${histYear}. Exact historical coverage depends on the selected year.`;
+ }catch(e){targets=[];selectTarget();$('status').textContent='Could not load this historical snapshot. Try another year or check your connection.'}
+}
+async function setMode(m){
+ mode=m;targetIndex=0;strokes=[];reference=false;
+ $('modern').classList.toggle('active',m==='modern');$('historic').classList.toggle('active',m==='historic');
+ $('historicYearWrap').style.display=m==='historic'?'block':'none';
+ if(m==='modern'){features=modernFeatures;setTargetList(modernFeatures)}
+ else await loadHistoricalYear();
+}
+$('modern').onclick=()=>setMode('modern');$('historic').onclick=()=>setMode('historic');
+async function load(){
+ try{
+  const [mr,ir]=await Promise.all([fetch(MODERN_URL),fetch(HIST_INDEX)]);if(!mr.ok||!ir.ok)throw Error();
+  const md=await mr.json(),idx=await ir.json();modernFeatures=md.features||[];currentCountryNames=new Set(modernFeatures.map(f=>normName(f.properties?.ADMIN||f.properties?.NAME||f.properties?.name||'')));historicalIndex=(idx.years||[]).filter(v=>v.year>=1500&&v.year<=2025&&v.filename).sort((a,b)=>a.year-b.year);
+  // Populate available snapshot years; choose 1991 when present, otherwise nearest modern-era snapshot.
+  $('historicYear').innerHTML='';historicalIndex.forEach(v=>{const o=document.createElement('option');o.value=v.year;o.textContent=v.year<0?`${Math.abs(v.year)} BCE`:`${v.year} CE`;$('historicYear').append(o)});
+  const preferred=historicalIndex.find(v=>v.year===1991)||historicalIndex.find(v=>v.year===1914)||historicalIndex[historicalIndex.length-1];
+  if(preferred)histYear=preferred.year;$('historicYear').value=histYear;
+  buildLandMask();features=modernFeatures;setTargetList(modernFeatures);$('status').textContent='Ready. Modern and historical borders are loaded from geographic datasets.';
+ }catch(e){$('target').textContent='Map could not load';$('status').textContent='Could not load map data. Check your internet connection and refresh.'}
+}
+drawMap();load();
+</script></body></html>
